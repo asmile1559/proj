@@ -123,6 +123,8 @@ Outputs:
 - `data/generated/stage1_analysis/**/pair_metrics.jsonl`
 - `data/generated/stage1_analysis/**/summary.json`
 - `data/generated/stage1_analysis/**/report.md`
+- `data/generated/stage1_analysis/**/visualizations/*.png`
+- `data/generated/stage1_analysis/**/visualizations/index.html`
 
 ## What the real backend extracts
 

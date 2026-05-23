@@ -17,6 +17,7 @@ from proj.stage1.metrics import (
 )
 from proj.stage1.replay_loader import load_replay_records
 from proj.stage1.replay_schema import PairAnalysisRecord, PairReplayRecord
+from proj.stage1.visualization import write_visualizations
 from proj.writer import write_json, write_jsonl
 
 
@@ -48,6 +49,8 @@ def analyze_stage1(
 
     summary = _build_summary(pairs, analysis_records, replay_records)
     destination = Path(output_dir)
+    visualization_files = write_visualizations(destination, summary, analysis_records)
+    summary["visualization_files"] = visualization_files
     write_jsonl(destination / "pair_metrics.jsonl", [item.to_dict() for item in analysis_records])
     write_json(destination / "summary.json", summary)
     write_report(destination / "report.md", summary)
@@ -163,6 +166,7 @@ def write_report(path: str | Path, summary: dict[str, Any]) -> None:
         f"- Missing replay records: {summary['missing_replay_count']}",
         f"- Backends: {summary['counts_by_backend']}",
         f"- Provenance: {summary['counts_by_provenance']}",
+        f"- Visualizations: {summary.get('visualization_files', [])}",
         "",
         "## Metrics by category",
         "",

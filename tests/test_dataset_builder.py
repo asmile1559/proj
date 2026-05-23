@@ -98,6 +98,30 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertTrue((analysis_dir / "summary.json").exists())
             self.assertTrue((analysis_dir / "pair_metrics.jsonl").exists())
             self.assertTrue((analysis_dir / "report.md").exists())
+            self.assertTrue((analysis_dir / "visualizations" / "index.html").exists())
+            self.assertTrue(
+                (analysis_dir / "visualizations" / "category_quality_overview.png").exists()
+            )
+            self.assertTrue(
+                (
+                    analysis_dir
+                    / "visualizations"
+                    / "substitution_score_distribution_by_category.png"
+                ).exists()
+            )
+            self.assertTrue(
+                (analysis_dir / "visualizations" / "task_type_metric_heatmap.png").exists()
+            )
+            self.assertTrue(
+                (
+                    analysis_dir
+                    / "visualizations"
+                    / "hidden_vs_text_similarity_scatter.png"
+                ).exists()
+            )
+            self.assertTrue(
+                (analysis_dir / "visualizations" / "metric_correlation_matrix.png").exists()
+            )
 
             summary = json.loads((analysis_dir / "summary.json").read_text(encoding="utf-8"))
             self.assertIn("metrics_by_category", summary)
@@ -105,6 +129,24 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertIn("semantic_near", summary["metrics_by_category"])
             self.assertIn("semantic_far", summary["metrics_by_category"])
             self.assertEqual(summary["counts_by_provenance"], {"synthetic": replay_count})
+            self.assertIn("visualization_files", summary)
+            self.assertIn("visualizations/index.html", summary["visualization_files"])
+            self.assertIn(
+                "visualizations/substitution_score_distribution_by_category.png",
+                summary["visualization_files"],
+            )
+            self.assertIn(
+                "visualizations/task_type_metric_heatmap.png",
+                summary["visualization_files"],
+            )
+            self.assertIn(
+                "visualizations/hidden_vs_text_similarity_scatter.png",
+                summary["visualization_files"],
+            )
+            self.assertIn(
+                "visualizations/metric_correlation_matrix.png",
+                summary["visualization_files"],
+            )
 
     def test_stage1_analysis_respects_max_pairs_limit(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
