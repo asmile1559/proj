@@ -13,7 +13,7 @@ from proj.dataset.seed_loader import load_seeds
 from proj.dataset.validators import validate_pairs, validate_seeds
 from proj.stage1.config import Stage1ExperimentConfig
 from proj.stage1.runner import generate_replay, run_stage1_analysis
-from proj.stage1.transformers_backend import _normalize_past_key_values
+from proj.stage1.transformers_backend import _load_causal_lm, _normalize_past_key_values
 
 
 class DatasetBuilderTests(unittest.TestCase):
@@ -136,6 +136,75 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertEqual(result.summary["selected_pair_count"], 5)
             self.assertEqual(result.summary["analyzed_pair_count"], 5)
             self.assertEqual(result.summary["missing_replay_count"], 0)
+
+    def test_load_causal_lm_prefers_dtype_and_enables_eager_attention(self) -> None:
+        calls: list[dict[str, object]] = []
+
+        class FakeConfig:
+            _attn_implementation = "sdpa"
+
+        class FakeModel:
+            def __init__(self) -> None:
+                self.config = FakeConfig()
+
+        class FakeAutoModel:
+            @staticmethod
+            def from_pretrained(model_name_or_path: str, **kwargs: object) -> FakeModel:
+                calls.append({"model_name_or_path": model_name_or_path, **kwargs})
+                return FakeModel()
+
+        model = _load_causal_lm(
+            FakeAutoModel,
+            model_name_or_path="fake/model",
+            dtype="bf16",
+            trust_remote_code=False,
+            cache_dir=None,
+            collect_attentions=True,
+        )
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["dtype"], "bf16")
+        self.assertEqual(calls[0]["attn_implementation"], "eager")
+        self.assertEqual(model.config._attn_implementation, "eager")
+
+    def test_load_causal_lm_falls_back_for_older_transformers_keywords(self) -> None:
+        calls: list[dict[str, object]] = []
+
+        class FakeConfig:
+            _attn_implementation = "sdpa"
+
+        class FakeModel:
+            def __init__(self) -> None:
+                self.config = FakeConfig()
+
+        class FakeAutoModel:
+            @staticmethod
+            def from_pretrained(model_name_or_path: str, **kwargs: object) -> FakeModel:
+                calls.append({"model_name_or_path": model_name_or_path, **kwargs})
+                if "dtype" in kwargs:
+                    raise TypeError("from_pretrained() got an unexpected keyword argument 'dtype'")
+                if "attn_implementation" in kwargs:
+                    raise TypeError(
+                        "from_pretrained() got an unexpected keyword argument 'attn_implementation'"
+                    )
+                return FakeModel()
+
+        model = _load_causal_lm(
+            FakeAutoModel,
+            model_name_or_path="fake/model",
+            dtype="bf16",
+            trust_remote_code=False,
+            cache_dir=None,
+            collect_attentions=True,
+        )
+
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0]["dtype"], "bf16")
+        self.assertEqual(calls[1]["torch_dtype"], "bf16")
+        self.assertEqual(calls[1]["attn_implementation"], "eager")
+        self.assertEqual(calls[2]["torch_dtype"], "bf16")
+        self.assertNotIn("attn_implementation", calls[2])
+        self.assertEqual(model.config._attn_implementation, "eager")
 
     def test_stage1_config_supports_transformers_backend(self) -> None:
         config = Stage1ExperimentConfig.from_dict(

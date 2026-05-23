@@ -36,11 +36,13 @@ def generate_transformers_replay(config: Stage1ExperimentConfig) -> list[PairRep
     if tokenizer.pad_token_id is None and tokenizer.eos_token_id is not None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    model = AutoModelForCausalLM.from_pretrained(
-        config.model_name_or_path,
-        torch_dtype=_resolve_torch_dtype(torch, config.torch_dtype),
+    model = _load_causal_lm(
+        AutoModelForCausalLM,
+        model_name_or_path=config.model_name_or_path,
+        dtype=_resolve_torch_dtype(torch, config.torch_dtype),
         trust_remote_code=config.trust_remote_code,
         cache_dir=config.cache_dir or None,
+        collect_attentions=config.collect_attentions,
     )
     device = _resolve_device(torch, config.device)
     model.to(device)
@@ -258,6 +260,68 @@ def _resolve_device(torch: Any, device_name: str) -> Any:
             return torch.device("cuda")
         return torch.device("cpu")
     return torch.device(device_name)
+
+
+def _load_causal_lm(
+    auto_model_cls: Any,
+    *,
+    model_name_or_path: str,
+    dtype: Any,
+    trust_remote_code: bool,
+    cache_dir: str | None,
+    collect_attentions: bool,
+) -> Any:
+    kwargs: dict[str, Any] = {
+        "dtype": dtype,
+        "trust_remote_code": trust_remote_code,
+        "cache_dir": cache_dir,
+    }
+    if collect_attentions:
+        kwargs["attn_implementation"] = "eager"
+
+    while True:
+        try:
+            model = auto_model_cls.from_pretrained(model_name_or_path, **kwargs)
+            break
+        except TypeError as exc:
+            unsupported_keyword = _unsupported_from_pretrained_keyword(exc)
+            if unsupported_keyword == "dtype" and "dtype" in kwargs:
+                kwargs["torch_dtype"] = kwargs.pop("dtype")
+                continue
+            if unsupported_keyword == "attn_implementation" and "attn_implementation" in kwargs:
+                kwargs.pop("attn_implementation")
+                continue
+            raise
+
+    if collect_attentions:
+        _set_attention_implementation(model, "eager")
+    return model
+
+
+def _unsupported_from_pretrained_keyword(error: TypeError) -> str | None:
+    message = str(error)
+    if "unexpected keyword argument" not in message:
+        return None
+    for keyword in ("dtype", "attn_implementation"):
+        if f"'{keyword}'" in message or f'"{keyword}"' in message:
+            return keyword
+    return None
+
+
+def _set_attention_implementation(model: Any, implementation: str) -> None:
+    config = getattr(model, "config", None)
+    if config is not None:
+        if hasattr(config, "attn_implementation"):
+            setattr(config, "attn_implementation", implementation)
+        if hasattr(config, "_attn_implementation"):
+            setattr(config, "_attn_implementation", implementation)
+
+    generation_config = getattr(model, "generation_config", None)
+    if generation_config is not None:
+        if hasattr(generation_config, "attn_implementation"):
+            setattr(generation_config, "attn_implementation", implementation)
+        if hasattr(generation_config, "_attn_implementation"):
+            setattr(generation_config, "_attn_implementation", implementation)
 
 
 def _import_runtime() -> tuple[Any, Any, Any]:
