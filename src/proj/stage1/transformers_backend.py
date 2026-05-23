@@ -203,12 +203,31 @@ def _normalize_past_key_values(past_key_values: object) -> list[tuple[Any, Any]]
         return []
     if hasattr(past_key_values, "to_legacy_cache"):
         legacy = past_key_values.to_legacy_cache()
-        return [(item[0], item[1]) for item in legacy]
+        return [_normalize_cache_entry(item) for item in legacy]
+    if hasattr(past_key_values, "layers"):
+        return [_normalize_cache_layer(layer) for layer in past_key_values.layers]
     if hasattr(past_key_values, "key_cache") and hasattr(past_key_values, "value_cache"):
         return list(zip(past_key_values.key_cache, past_key_values.value_cache, strict=True))
     if isinstance(past_key_values, (list, tuple)):
-        return [(item[0], item[1]) for item in past_key_values]
-    raise TypeError(f"Unsupported past_key_values type: {type(past_key_values)!r}")
+        return [_normalize_cache_entry(item) for item in past_key_values]
+    try:
+        return [_normalize_cache_entry(item) for item in past_key_values]
+    except TypeError:
+        raise TypeError(f"Unsupported past_key_values type: {type(past_key_values)!r}") from None
+
+
+def _normalize_cache_layer(layer: object) -> tuple[Any, Any]:
+    key_tensor = getattr(layer, "keys", None)
+    value_tensor = getattr(layer, "values", None)
+    if key_tensor is None or value_tensor is None:
+        raise TypeError(f"Unsupported cache layer type: {type(layer)!r}")
+    return key_tensor, value_tensor
+
+
+def _normalize_cache_entry(entry: object) -> tuple[Any, Any]:
+    if not isinstance(entry, (list, tuple)) or len(entry) < 2:
+        raise TypeError(f"Unsupported cache entry type: {type(entry)!r}")
+    return entry[0], entry[1]
 
 
 def _detach_cache(cache: list[tuple[Any, Any]]) -> list[tuple[Any, Any]]:

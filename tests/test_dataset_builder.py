@@ -13,6 +13,7 @@ from proj.dataset.seed_loader import load_seeds
 from proj.dataset.validators import validate_pairs, validate_seeds
 from proj.stage1.config import Stage1ExperimentConfig
 from proj.stage1.runner import generate_replay, run_stage1_analysis
+from proj.stage1.transformers_backend import _normalize_past_key_values
 
 
 class DatasetBuilderTests(unittest.TestCase):
@@ -149,6 +150,37 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertIn("q_risk_tags", first_pair)
             self.assertIn("c_risk_tags", first_pair)
             self.assertIn("candidate_distance_label", first_pair)
+
+    def test_normalize_past_key_values_supports_dynamic_cache_layers(self) -> None:
+        class FakeLayer:
+            def __init__(self, keys: object, values: object) -> None:
+                self.keys = keys
+                self.values = values
+
+        class FakeDynamicCache:
+            def __init__(self, layers: list[object]) -> None:
+                self.layers = layers
+
+        cache = FakeDynamicCache([
+            FakeLayer("qk0", "qv0"),
+            FakeLayer("qk1", "qv1"),
+        ])
+
+        self.assertEqual(
+            _normalize_past_key_values(cache),
+            [("qk0", "qv0"), ("qk1", "qv1")],
+        )
+
+    def test_normalize_past_key_values_accepts_three_item_cache_entries(self) -> None:
+        cache_entries = [
+            ("k0", "v0", "ignored"),
+            ("k1", "v1", "ignored"),
+        ]
+
+        self.assertEqual(
+            _normalize_past_key_values(cache_entries),
+            [("k0", "v0"), ("k1", "v1")],
+        )
 
 
 if __name__ == "__main__":
