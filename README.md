@@ -123,6 +123,10 @@ Outputs:
 - `data/generated/stage1_analysis/**/pair_metrics.jsonl`
 - `data/generated/stage1_analysis/**/summary.json`
 - `data/generated/stage1_analysis/**/report.md`
+- `data/generated/stage1_analysis/**/stage1_conclusion.md`
+- `data/generated/stage1_analysis/**/kv_match_report.md`
+- `data/generated/stage1_analysis/**/casebook_success_failure.md`
+- `data/generated/stage1_analysis/**/failure_attribution_report.md`
 - `data/generated/stage1_analysis/**/visualizations/*.png`
 - `data/generated/stage1_analysis/**/visualizations/index.html`
 

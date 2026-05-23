@@ -15,6 +15,7 @@ from proj.stage1.metrics import (
     symmetric_kl_divergence,
     text_similarity,
 )
+from proj.stage1.p0_reports import write_p0_artifacts
 from proj.stage1.replay_loader import load_replay_records
 from proj.stage1.replay_schema import PairAnalysisRecord, PairReplayRecord
 from proj.stage1.visualization import write_visualizations
@@ -50,7 +51,15 @@ def analyze_stage1(
     summary = _build_summary(pairs, analysis_records, replay_records)
     destination = Path(output_dir)
     visualization_files = write_visualizations(destination, summary, analysis_records)
+    p0_artifact_files = write_p0_artifacts(
+        destination,
+        selected_pairs=pairs,
+        replay_records=replay_records,
+        analysis_records=analysis_records,
+        summary=summary,
+    )
     summary["visualization_files"] = visualization_files
+    summary["p0_artifact_files"] = p0_artifact_files
     write_jsonl(destination / "pair_metrics.jsonl", [item.to_dict() for item in analysis_records])
     write_json(destination / "summary.json", summary)
     write_report(destination / "report.md", summary)
@@ -167,6 +176,7 @@ def write_report(path: str | Path, summary: dict[str, Any]) -> None:
         f"- Backends: {summary['counts_by_backend']}",
         f"- Provenance: {summary['counts_by_provenance']}",
         f"- Visualizations: {summary.get('visualization_files', [])}",
+        f"- P0 artifacts: {summary.get('p0_artifact_files', [])}",
         "",
         "## Metrics by category",
         "",

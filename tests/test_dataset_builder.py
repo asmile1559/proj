@@ -98,6 +98,10 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertTrue((analysis_dir / "summary.json").exists())
             self.assertTrue((analysis_dir / "pair_metrics.jsonl").exists())
             self.assertTrue((analysis_dir / "report.md").exists())
+            self.assertTrue((analysis_dir / "stage1_conclusion.md").exists())
+            self.assertTrue((analysis_dir / "kv_match_report.md").exists())
+            self.assertTrue((analysis_dir / "casebook_success_failure.md").exists())
+            self.assertTrue((analysis_dir / "failure_attribution_report.md").exists())
             self.assertTrue((analysis_dir / "visualizations" / "index.html").exists())
             self.assertTrue(
                 (analysis_dir / "visualizations" / "category_quality_overview.png").exists()
@@ -147,6 +151,15 @@ class DatasetBuilderTests(unittest.TestCase):
                 "visualizations/metric_correlation_matrix.png",
                 summary["visualization_files"],
             )
+            self.assertIn("p0_artifact_files", summary)
+            self.assertIn("stage1_conclusion.md", summary["p0_artifact_files"])
+            self.assertIn("kv_match_report.md", summary["p0_artifact_files"])
+            self.assertIn("casebook_success_failure.md", summary["p0_artifact_files"])
+            self.assertIn("failure_attribution_report.md", summary["p0_artifact_files"])
+
+            conclusion = (analysis_dir / "stage1_conclusion.md").read_text(encoding="utf-8")
+            self.assertIn("Stage-1 初步结论", conclusion)
+            self.assertIn("B 类（语义相近）", conclusion)
 
     def test_stage1_analysis_respects_max_pairs_limit(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
