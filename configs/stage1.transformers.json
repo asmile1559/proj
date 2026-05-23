@@ -1,0 +1,23 @@
+{
+  "backend": "transformers",
+  "pairs_file": "data/generated/stage1_dataset/pairs.jsonl",
+  "replay_file": "data/generated/stage1_replay/transformers_replay_records.jsonl",
+  "output_dir": "data/generated/stage1_analysis/transformers",
+  "include_categories": [],
+  "include_splits": [],
+  "include_task_types": [],
+  "include_risk_tags": [],
+  "layer_count": 4,
+  "vector_size": 16,
+  "model_name_or_path": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "tokenizer_name_or_path": "",
+  "device": "cuda",
+  "torch_dtype": "bfloat16",
+  "continuation_text": "Please continue the response with one concise sentence.",
+  "max_pairs": 8,
+  "collect_attentions": false,
+  "export_raw_artifacts": false,
+  "artifact_dir": "data/generated/stage1_artifacts/transformers",
+  "trust_remote_code": false,
+  "cache_dir": ""
+}

@@ -1,0 +1,23 @@
+{
+  "backend": "synthetic",
+  "pairs_file": "data/generated/stage1_dataset/pairs.jsonl",
+  "replay_file": "data/generated/stage1_replay/replay_records.jsonl",
+  "output_dir": "data/generated/stage1_analysis",
+  "include_categories": [],
+  "include_splits": [],
+  "include_task_types": [],
+  "include_risk_tags": [],
+  "layer_count": 4,
+  "vector_size": 8,
+  "model_name_or_path": "",
+  "tokenizer_name_or_path": "",
+  "device": "cpu",
+  "torch_dtype": "float32",
+  "continuation_text": "Please continue the response with one concise sentence.",
+  "max_pairs": 0,
+  "collect_attentions": false,
+  "export_raw_artifacts": false,
+  "artifact_dir": "data/generated/stage1_artifacts",
+  "trust_remote_code": false,
+  "cache_dir": ""
+}
