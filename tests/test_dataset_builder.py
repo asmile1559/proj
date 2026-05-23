@@ -106,6 +106,37 @@ class DatasetBuilderTests(unittest.TestCase):
             self.assertIn("semantic_far", summary["metrics_by_category"])
             self.assertEqual(summary["counts_by_provenance"], {"synthetic": replay_count})
 
+    def test_stage1_analysis_respects_max_pairs_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dataset_dir = Path(temp_dir) / "dataset"
+            replay_file = Path(temp_dir) / "replay" / "records.jsonl"
+            analysis_dir = Path(temp_dir) / "analysis"
+
+            main([
+                "build",
+                "--seed-file",
+                str(self.seed_file),
+                "--output-dir",
+                str(dataset_dir),
+            ])
+
+            config = Stage1ExperimentConfig(
+                backend="synthetic",
+                pairs_file=str(dataset_dir / "pairs.jsonl"),
+                replay_file=str(replay_file),
+                output_dir=str(analysis_dir),
+                layer_count=3,
+                vector_size=6,
+                max_pairs=5,
+            )
+            replay_count = generate_replay(config)
+            result = run_stage1_analysis(config)
+
+            self.assertEqual(replay_count, 5)
+            self.assertEqual(result.summary["selected_pair_count"], 5)
+            self.assertEqual(result.summary["analyzed_pair_count"], 5)
+            self.assertEqual(result.summary["missing_replay_count"], 0)
+
     def test_stage1_config_supports_transformers_backend(self) -> None:
         config = Stage1ExperimentConfig.from_dict(
             {

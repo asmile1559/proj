@@ -32,8 +32,11 @@ def analyze_stage1(
     replay_file: str | Path,
     output_dir: str | Path,
     pair_filter: PairFilter | None = None,
+    max_pairs: int = 0,
 ) -> AnalysisResult:
     pairs = load_pairs(pairs_file, pair_filter=pair_filter)
+    if max_pairs > 0:
+        pairs = pairs[:max_pairs]
     replay_records = load_replay_records(replay_file)
 
     analysis_records: list[PairAnalysisRecord] = []

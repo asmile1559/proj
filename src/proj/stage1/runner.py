@@ -58,4 +58,5 @@ def run_stage1_analysis(config: Stage1ExperimentConfig) -> AnalysisResult:
         replay_file=config.replay_file,
         output_dir=config.output_dir,
         pair_filter=pair_filter,
+        max_pairs=config.max_pairs,
     )

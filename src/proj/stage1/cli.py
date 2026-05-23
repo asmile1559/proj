@@ -43,6 +43,7 @@ def register_commands(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
     analyze_parser.add_argument("--pairs-file", type=Path)
     analyze_parser.add_argument("--replay-file", type=Path)
     analyze_parser.add_argument("--output-dir", type=Path)
+    analyze_parser.add_argument("--max-pairs", type=int)
     analyze_parser.add_argument("--category", action="append", default=[])
     analyze_parser.add_argument("--split", action="append", default=[])
     analyze_parser.add_argument("--task-type", action="append", default=[])
